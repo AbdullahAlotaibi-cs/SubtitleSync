@@ -1,0 +1,34 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Check timeline window startup
+        run: python main.py --ui-smoke-test
+      - name: Build standalone executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SubtitleSync --icon "assets/subtitlesync.ico" --add-data "assets;assets" --version-file "assets/version_info.txt" --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all onnxruntime --collect-all tokenizers --collect-all huggingface_hub --collect-data certifi main.py
+      - name: Check frozen speech and drag-drop imports
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "$PWD\dist\SubtitleSync.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Frozen app smoke check failed: $($process.ExitCode)" }
+      - name: Upload downloadable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: SubtitleSync-Windows-x64
+          path: dist/SubtitleSync.exe
+          if-no-files-found: error

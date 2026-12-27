@@ -1,0 +1,4 @@
+faster-whisper>=1.2.1,<2
+# PyAV 19 removed metadata_errors used by released Faster-Whisper.
+av>=11,<19
+tkinterdnd2>=0.7,<0.8

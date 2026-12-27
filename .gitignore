@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.synced.srt
+build/
+dist/
+*.spec
+*.synced.ass
+*.synced-*.ass
+*.synced-*.srt
+*.lnk
