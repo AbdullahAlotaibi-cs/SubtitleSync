@@ -1,73 +1,162 @@
-# SubtitleSync Desktop v0.9
+<div align="center">
+  <img src="assets/subtitlesync-logo.png" alt="SubtitleSync logo" width="100" />
 
-<img src="assets/subtitlesync-logo.png" alt="SubtitleSync app icon" width="96" />
+# SubtitleSync
 
-Local subtitle synchronization for Windows. Drop an MP4/MKV movie and an SRT or ASS subtitle file, choose a visual appearance preference, detect speech, then export the corrected subtitle. Original files are not overwritten.
+**Make subtitles appear when the dialogue begins.**
 
-## What’s new in v0.9
+A free, open-source Windows desktop application for speech-aware subtitle synchronization.
 
-- Settings, About, Help and Find cue use the same charcoal/mint design as the main window.
-- Dialogs open centered over the main app's current position, including moved windows and multi-monitor Windows desktops. Content scrolls on smaller screens and actions stay visible.
-- Inline settings explanations, contextual hover tips and a complete [User Guide](USER_GUIDE.md) accessible from **Help** or **F1**.
-- Fast mode disables detailed-only settings; Reset defaults is available in Settings. Apply saves validated values, and a new detection method requires Analyze & sync before export.
-- Original v0.8 interface and repeat-export workflow are preserved.
+[**Windows Downloads**](https://github.com/AbdullahAlotaibi-cs/SubtitleSync/releases) ·
+[User Guide](USER_GUIDE.md) ·
+[Report an Issue](https://github.com/AbdullahAlotaibi-cs/SubtitleSync/issues)
 
-## Previous improvements in v0.8
+![Platform](https://img.shields.io/badge/platform-Windows%20x64-232829?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-9AEED2?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-9AEED2?style=flat-square)
 
-- Dark charcoal and mint redesign based on the author's three Figma reference frames.
-- Rounded cards, refined controls, speech/subtitle timeline bars and clear progress percentage.
-- Fixed-width, non-resizable main and expanded cue-review layouts. The content scrolls on smaller displays, while the export controls stay pinned at the bottom.
-- Repeated appearance adjustments recompute from the same original subtitle and cached speech detection. Local timing conflicts are resolved conservatively, and affected cues are counted as constrained.
-- First export creates a new file. Later **Update export** saves the latest timing into that same generated file. If it has been changed externally, removed or locked, a new numbered copy is created instead. The source is never overwritten.
-- Saved user preferences, local troubleshooting logs and the branded executable build remain available.
+</div>
 
-## For users: standalone Windows EXE
+## Why SubtitleSync?
 
-After the Windows build is produced, distribute **SubtitleSync.exe** from `dist/` or your release page. Users launch that single file directly: no Python, setup BAT, pip, or persistent console is needed. It contains the dependencies and the fast speech detector. Detailed mode downloads its Whisper model when that model is first used; the cache is reused on later runs. Video/audio stays local.
+Subtitles that appear too early can reveal dialogue before a character speaks. Subtitles that appear too late can be frustrating to follow. A single global delay is not always enough to fix either problem.
 
-The app's workflow:
+SubtitleSync analyzes the audio in your video to estimate speech starts, then adjusts timestamps in an existing subtitle file. Choose when matched subtitles should appear using a visual timeline, preview individual cues when needed, and export a corrected subtitle without modifying the original movie or subtitle.
 
-1. Drop the video and `.srt` or `.ass` on the two cards.
-2. **Before analyzing**, set the global appearance preference in the visual example. The blue bar is a fixed example of speech, starting at zero; the green bar shows when you want subtitles to appear. Drag the green bar left for earlier, right for later, or press **Match speech** for simultaneous starts. The example works without accessing the movie or loading a model. The chosen offset ranges from −2 to +2 seconds in 0.05 s steps, and is applied to matched speech starts.
-3. Click **Analyze & sync**. Fast speech detection is the default. The engine searches for speech near existing subtitle timings and applies the selected appearance preference. Uncertain or unmatched cues may remain unchanged; nearby cue timing and video duration take precedence over the preference.
-4. Click **Export subtitle** to save the result as a new `.synced.srt` or `.synced.ass` beside the source. Change the green bar as often as you like and click **Update export** to refresh the same output file. Reload that file in MPC-HC, VLC or another compatible player. The original remains untouched.
-5. Optional: **Review cues** opens the advanced individual timing editor after scanning. Blue is detected speech, gray is the original cue and green is the corrected cue. You can drag a specific cue or its edges and restore automatic timing. Changing the main appearance preference after scanning recomputes from cached speech timing rather than scanning again. Manual overrides remain separate. If a requested timing would invert the cue order or newly overlap a neighboring line, the app constrains the affected timing and keeps export available.
+## Features
 
-## Source testing: one setup, then normal app launch
+| Feature | What it does |
+| --- | --- |
+| **Fast mode** | Detects speech starts with Silero voice activity detection, without transcribing the movie. |
+| **Detailed mode** | Uses Faster-Whisper word timestamps for finer timing analysis. |
+| **Visual timing controls** | Drag the mint subtitle bar to choose an earlier or later appearance relative to speech. |
+| **SRT and ASS support** | Retimes eligible subtitle cues and preserves original text, ASS styles, and protected events. |
+| **Cue review** | Compare detected speech with original and corrected timings, and adjust individual subtitle cues. |
+| **Repeat adjustments** | Reuse the movie's speech analysis when adjusting timing instead of scanning the audio again. |
+| **Non-destructive export** | Create a new corrected subtitle; update that generated file on subsequent exports. |
+| **Local processing** | Video and subtitle processing takes place on your computer. Detailed mode may download its selected model on first use. |
 
-1. Install Python 3.12 or 3.11 (64-bit) with the Python launcher, if you do not already have it.
-2. Extract the source ZIP and double-click `setup.bat` once. It installs the dependencies into a local virtual environment, records the requirements fingerprint, creates `SubtitleSync.lnk` in this folder, and opens the app.
-3. From then on, double-click **SubtitleSync.lnk** instead of running setup. This uses the windowed Python launcher (`pythonw.exe`) so there is no console kept open. `start.bat` is a fallback that launches the app and immediately exits. If you move the extracted folder, rerun setup to recreate the shortcut.
+## Getting started
 
-Setup checks the marker and skips downloads if the same requirements are already installed. Rerun setup for new versions/dependency changes. Startup, analysis and callback errors are logged in `%LOCALAPPDATA%\SubtitleSync\errors.log` on Windows. The About dialog can open the log folder or copy non-personal support information. Timing preferences are stored in `settings.json` in the same app-data folder; movie/subtitle paths and dialogue are not stored in preferences.
+### Download for Windows
 
-## Build the actual Windows EXE (developer)
+Go to the [Releases page](https://github.com/AbdullahAlotaibi-cs/SubtitleSync/releases) and download the Windows executable from a published release. If no release is available yet, build from source using the instructions below.
 
-The ZIP is a source project, not a prebuilt executable. Build it on a Windows x64 PC with Python 3.12/3.11 installed.
+When using the standalone executable, SubtitleSync does not require a separate Python installation or setup script. Launch the EXE directly. Release builds are unsigned unless otherwise stated; use the official repository to obtain downloads.
 
-- Double-click `build-exe.bat` to install build requirements, run automated tests, check GUI initialization and package the branded one-file windowed EXE with Windows file version metadata at `dist\SubtitleSync.exe`.
-- Test the EXE with your MP4 + ASS file on Windows before distributing it. The first startup can take time to unpack bundled files. The build is unsigned; for public distribution consider code signing. Do not bypass warnings for untrusted downloads.
-- Users of the built EXE do **not** run setup.bat.
+### Synchronize your subtitles
 
-### GitHub Actions
+1. Open SubtitleSync and drop your movie and its `.ass` or `.srt` subtitle into the respective file cards.
+2. Set the appearance preference by dragging the mint-green subtitle bar. Select **Match speech** to target the detected speech start.
+3. Select **Analyze & sync** and wait for the analysis to complete.
+4. Optionally, open **Review cues** to inspect or adjust individual subtitle lines.
+5. Select **Export subtitle**.
+6. Open the generated `.synced.ass` or `.synced.srt` file in an ASS/SRT-capable player, such as MPC-HC or VLC.
 
-If this project is added to a GitHub repository, `.github/workflows/windows-build.yml` builds on Windows x64. Open Actions → Build Windows EXE → Run workflow. Download the Windows build artifact, test it, and upload SubtitleSync.exe to a GitHub release. Version tags also trigger the build.
+For further adjustments, drag the appearance bar again and choose **Update export**. Reload the updated subtitle in your media player. The original input files stay unchanged.
 
-## User guide and limitations
+> SubtitleSync creates a separate subtitle file, not a newly encoded movie. It does not translate dialogue or embed subtitles into the video.
 
-Open **Help** (or press **F1**) for instructions covering each button, all settings, cue review, exporting and support. The same reference is available in [USER_GUIDE.md](USER_GUIDE.md).
+## Analysis modes
 
-- Fast mode is language-independent voice activity detection. Detailed mode uses Whisper word timestamps and supports Japanese audio or auto detection; select it in Settings.
-- Appearance preference controls when matched subtitles appear relative to the detected speech start. The example bar length is illustrative; it does not set every subtitle duration. Maximum advance/delay determine the speech search window and are in Settings, separate from appearance preference. The optional manual global offset is also in Settings.
-- Timeline speech detection gives timing, not translation content. It cannot distinguish every line within continuous speech, and music/background voices may be mismatched. In Fast mode uncertain changes are marked for review. The default audio stream is used.
-- ASS styles, text, line metadata and common signs, karaoke, animation and simultaneous layered events are preserved. Protected events are excluded from timing editing. Translation text is never modified. ASS timing has centisecond precision; SRT has millisecond precision.
-- Manual dragging is bounded by adjacent cues, video duration and original overlaps. If global settings and manual edits conflict, the preview resolves affected cues locally and indicates constrained timing. Existing ASS protected events remain untouched.
-- The app pins PyAV below 19 to avoid the Faster-Whisper `metadata_errors` incompatibility.
+| | Fast | Detailed |
+| --- | --- | --- |
+| Detection | Voice activity / speech intervals | Word-level timestamps |
+| Language selection | Not needed | Automatic or specified |
+| Model download | No additional Whisper download | First use of selected model |
+| Typical use | Quick corrections near existing subtitle timings | Finer review of difficult dialogue |
+| Processing | Local | Local |
 
-## Run tests
+Fast mode is the recommended starting point. Detailed mode may take longer and require more memory and disk space.
 
-```text
-python -m unittest discover -s tests -v
+## Build from source
+
+**Requirements:** Windows x64, Python 3.12 or 3.11 (64-bit), and the Python launcher.
+
+Clone the project:
+
+```cmd
+git clone https://github.com/AbdullahAlotaibi-cs/SubtitleSync.git
+cd SubtitleSync
 ```
 
-Tests exercise SRT/ASS handling, fast and detailed alignment, file workflow, timeline math, pre-scan appearance preferences, saved settings, error guidance, icon assets, and one-time setup fingerprints. Actual speech processing, drag/drop and window behavior should also be tested on Windows.
+Run the one-time source setup:
+
+```cmd
+setup.bat
+```
+
+After setup, use the generated `SubtitleSync.lnk` shortcut to launch the windowed application.
+
+To build a standalone Windows executable:
+
+```cmd
+build-exe.bat
+```
+
+The build script installs the required development dependencies, runs the tests and an interface smoke test, and packages the application into `dist\SubtitleSync.exe` using PyInstaller.
+
+### Tests
+
+Run the automated test suite from the project directory:
+
+```cmd
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The tests cover subtitle parsing, speech alignment, repeat synchronization, timeline controls, safe export, settings validation and dialog-positioning logic. The Windows build also runs a graphical smoke test. Real media files and the packaged executable should be tested on Windows.
+
+## Project structure
+
+```text
+SubtitleSync/
+├── assets/                 # Brand assets and executable version metadata
+├── subtitle_sync/
+│   ├── alignment.py        # Speech-to-subtitle timing alignment
+│   ├── recognition.py      # Fast and Detailed speech analysis
+│   ├── ass.py              # ASS parsing and loss-conscious retiming
+│   ├── srt.py              # SRT parsing and serialization
+│   ├── timeline.py         # Individual cue timing controls
+│   ├── preference.py       # Global appearance preference
+│   ├── workflow.py         # Safe subtitle export
+│   ├── gui.py              # Desktop application interface
+│   ├── design.py           # Visual design system
+│   └── dialogs.py          # Themed, monitor-aware dialogs
+├── tests/                  # Automated tests
+├── .github/workflows/      # Windows build workflow
+├── main.py                 # Application entry point
+├── setup.bat               # One-time source setup
+├── build-exe.bat           # Windows executable build
+├── USER_GUIDE.md           # Full guide to all controls
+└── LICENSE
+```
+
+## Documentation and limitations
+
+Read the [full user guide](USER_GUIDE.md) or open **Help (F1)** inside the application for every control and setting.
+
+- Use a subtitle that belongs to the same episode or cut as the video. SubtitleSync is a timing corrector, not a translator or semantic subtitle matcher.
+- Fast mode may leave lines unchanged during continuous speech. Background music, sound effects and overlapping speakers can affect speech detection.
+- The appearance preference targets matched speech, but reading time, nearby cues and original subtitle structure constrain corrections.
+- ASS signs, karaoke, some animated events and layered events may be protected from automatic retiming.
+- The default audio stream is used. Choose the spoken language in Detailed mode when appropriate.
+
+## Contributing
+
+Bug reports and improvements are welcome. Open an [issue](https://github.com/AbdullahAlotaibi-cs/SubtitleSync/issues) with the app version, Windows version, steps to reproduce, and expected behavior. Include only media or logs you have permission to share; review error logs for personal file paths before posting.
+
+For code contributions, fork the repository, create a branch, run the tests, and open a pull request.
+
+## License
+
+SubtitleSync's original source code is available under the [MIT License](LICENSE). Third-party libraries and models retain their own licenses and notices.
+
+## Acknowledgments
+
+SubtitleSync uses open-source technology including [Faster-Whisper](https://github.com/SYSTRAN/faster-whisper), [Silero VAD](https://github.com/snakers4/silero-vad), [PyAV](https://github.com/PyAV-Org/PyAV), Python/Tkinter, TkinterDnD2 and [PyInstaller](https://github.com/pyinstaller/pyinstaller).
+
+---
+
+<div align="center">
+Made by <a href="https://github.com/AbdullahAlotaibi-cs">Abdullah Al Otaibi</a>.
+</div>
